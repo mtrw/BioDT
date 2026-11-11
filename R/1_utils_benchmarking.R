@@ -1,57 +1,92 @@
+# syntax timer <- makeTimer()
 #' @export
-benchTim <- function(fun,...,n=10000){
-  time <- system.time(
-    for(i in 1:n){ fun(...) }
-  )[["user.self"]]
-  names(time) <- "User Time (s)"
-  time
+makeTimer <- function(){
+  timer <- new.env()
+  timer$start_time <- NULL
+  timer$running <- FALSE
+  timer$stored <- list()
+  class(timer) <- "Timer"
+  timer
 }
-
+# syntax start(timer)
 #' @export
-benchTimCmp <- function(funList,...,n=10000,plot=TRUE){
-  fll <- as.list(substitute(funList))
-  fNames <- fll[2:length(fll)] %>% sapply(function(e){ deparse(e) })
-  userTimes <- sapply( funList , function(f){ benchTim(f,...) })
-  if(plot==TRUE){
-    null_plot(seq_along(fNames) %plusMinus% 1 ,userTimes,xlab="Function",ylab="User Time",xaxt="n")
-    title(main=paste("Benchmarking report for",n,"runs"))
-    axis(1, at=seq_along(fNames) , labels=fNames )
-    points(seq_along(fNames),userTimes,pch=18,cex=2)
-    lines(seq_along(fNames),userTimes,type="b")
+start <- function(timer){
+  timer$start_time <- Sys.time()
+  timer$running <- TRUE
+  invisible(timer)
+}
+# combo of the above two. Syntax timer <- makeTimer()
+#' @export
+makeStartTimer <- function(){
+  timer <- makeTimer()
+  start(timer)
+  timer
+}
+# returns time elapsed since start; checkTime(timer)
+#' @export
+checkTimer <- function(timer){
+  if(!timer$running) base::stop("Timer is not running.")
+  as.numeric(difftime(Sys.time(), timer$start_time, units = "secs"))
+}
+# Add to stored times list
+#' @export
+storeTime <- function(timer){
+  if(!timer$running) base::stop("Timer is not running.")
+  t <- checkTime(timer)
+  timer$stored[[length(timer$stored) + 1]] <- t
+  invisible(t)
+}
+# both the above
+#' @export
+storeCheckTimer <- function(timer){
+  if(!timer$running) base::stop("Timer is not running.")
+  t <- checkTime(timer)
+  timer$stored[[length(timer$stored) + 1]] <- t
+  t
+}
+# return all stored times invisibly. print times under a heading that says "stored times"
+#' @export
+getStoredTimes <- function(timer){
+  if(!timer$running) base::stop("Timer is not running.")
+  cat("Stored times:\n")
+  print(unlist(timer$stored))
+  invisible(timer$stored)
+}
+# also return elapsed time since start invisibly. print time since start followed by words "since start"
+# if there are stored times return a message saying "use ... to see stored times"
+#' @export
+stop <- function(timer){
+  if(!timer$running) base::stop("Timer is not running.")
+  elapsed <- checkTime(timer)
+  timer$running <- FALSE
+  cat(elapsed, "since start\n")
+  if(length(timer$stored) > 0){
+    message("use getStoredTimes(timer) to see stored times")
   }
-  names(userTimes) <- fNames
-  return(userTimes)
+  invisible(elapsed)
 }
-
-# benchTim(sum,1:1000)
-# benchTim(mean,1:1000)
-# benchTim(prod,1:1000)
-# benchTim(exp,1:1000)
-#
-# benchTimCmp(list(sum,mean,prod,exp),1:1000)
-
+# clear stored, running flag to FALSE, act like a stopped stopwatch (errors as described in makeTimer)
 #' @export
-startClock <- function(){
-  while(exists(varName<-paste0(".",sample(c(LETTERS,letters)),collapse=""),where=globalenv())){}
-  assign(varName,Sys.time(),envir = globalenv())
-  varName
+reset <- function(timer){
+  timer$stored <- list()
+  timer$running <- FALSE
+  timer$start_time <- NULL
+  invisible(timer)
 }
-
+# both the above
+# return all stored times ending with total elapsed time upon stop invisibly
+# if there are stored times print them as a list (ending with the elapsed time upon stop) under an appropriate header
 #' @export
-stopClock <- function (clockID){
-  td <- Sys.time() - get(clockID, envir = globalenv())
-  tmp <- as.numeric(td)
-  units <- attributes(td)$units
-
-  elapsed <- switch(units,
-                    "secs" = tmp,
-                    "mins" = tmp * 60,
-                    "hours" = tmp * 3600,
-                    "days" = tmp * 86400,
-                    "weeks" = tmp * 604800,
-                    stop("Unknown time unit: ", units))
-  ce(signif(elapsed,3)," seconds elapsed ...")
-  names(elapsed) <- "seconds"
-  rm(clockID)
-  return(invisible(elapsed))
+stopReset <- function(timer){
+  if(!timer$running) base::stop("Timer is not running.")
+  elapsed <- checkTime(timer)
+  all_times <- c(timer$stored, list(elapsed))
+  if(length(timer$stored) > 0){
+    cat("Stored times (final entry is elapsed time upon stop):\n")
+    print(unlist(all_times))
+  }
+  timer$stored <- list()
+  timer$running <- FALSE
+  timer$start_time <- NULL
+  all_times
 }

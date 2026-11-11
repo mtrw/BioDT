@@ -41,7 +41,7 @@ parseColChain <- function(colChain,setAlpha=NULL){
     chain[4,] <- if( length(setAlpha)==1 | length(setAlpha)==length(colChain) ){
       setAlpha
     } else {
-      approx((1:length(setAlpha)) %scale_between% c(1,length(colChain)),setAlpha,1:length(colChain))$y
+      approx((1:length(setAlpha)) %scale_between% c(1,length(colChain)),setAlpha,1:length(colChain),rule=2)$y
     }
   }
 

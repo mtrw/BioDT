@@ -1,4 +1,3 @@
-
 #' @export
 vTrueFun <- function(x=NULL){TRUE}
 
@@ -83,7 +82,7 @@ makeValidator <- function( specName, requiredCols ){
     qStart =          list( class="numeric" ,   valFun=vIsBehavedPositiveIntlikeFloat ),
     qEnd =            list( class="numeric" ,   valFun=vIsBehavedPositiveIntlikeFloat ),
     strand =          list( class="character" , valFun=vIsBehavedStrand ),
-    name =            list( class="character" , valFun=vIsBehavedSimpleText ),
+    name =            list( class="character" , valFun=vIsBehaved),#SimpleText ),
     fastaFname =      list( class="character" , valFun=vIsBehaved ),
     sFastaFname =     list( class="character" , valFun=vIsBehaved ),
     qFastaFname =     list( class="character" , valFun=vIsBehaved ),
@@ -218,22 +217,6 @@ makeValidator <- function( specName, requiredCols ){
 hasCol <- function(dt,colName){
   exists(colName,where=dt,inherits=FALSE)
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 

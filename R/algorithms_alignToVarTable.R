@@ -74,7 +74,7 @@ varTableFromAlns <- function(aln){
 
   #c <- aln[,CALL_varTableFromAlns(.SD),by=.(qSeqId,sSeqId)]
   c <- aln[,INTERNAL_varTableFromAlns(.SD),by=.(qSeqId,sSeqId)]
-
+  setDT(c)
   #separate indels
   c[,indel:=FALSE]
   c[grep("i:|d:",sState),indel:=TRUE]

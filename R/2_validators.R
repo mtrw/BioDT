@@ -1,3 +1,4 @@
+
 #' @export
 has_SeqId <- makeValidator( "has_seqId" , c("seqId") )
 #' @export
@@ -46,4 +47,3 @@ has_minProductSize <- makeValidator( "has_minProductSize" , c("productMinSize") 
 has_maxProductSize <- makeValidator( "has_maxProductSize" , c("productMaxSize") )
 #' @export
 is_alignmentDT <- makeValidator( "is_alignmentDT" , c("sSeqId","qSeqId","sStart","sEnd","qStart","qEnd") )
-

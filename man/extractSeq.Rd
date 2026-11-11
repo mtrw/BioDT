@@ -12,7 +12,9 @@ extractSeq(
   outFastaFname = NULL,
   stranded = FALSE,
   nameCol = NULL,
-  bedToolsBin = system("which bedtools", intern = T)
+  bedtoolsBinary = system("which bedtools", intern = T),
+  samtoolsBinary = system("which samtools", intern = T),
+  awkBinary = system("which awk", intern = T)
 )
 }
 \arguments{

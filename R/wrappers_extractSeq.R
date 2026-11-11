@@ -17,18 +17,10 @@ extractSeq <- function (
     outFastaFname=NULL,
     stranded=FALSE,
     nameCol=NULL,
-    bedToolsBin=system("which bedtools",intern=T)
+    bedtoolsBinary=system("which bedtools",intern=T),
+    samtoolsBinary=system("which samtools",intern=T),
+    awkBinary=system("which awk",intern=T)
 ){
-  # DEV
-  # bedFname=NULL
-  # fastaFname="/data/gpfs/projects/punim1869/shared_data/misc_sequence/btr_btrLike_queries_Morex_GP.fasta"
-  # coordDT=d.t(seqId=readFasta(fastaFname)$seqId)
-  # seqDT=NULL
-  # outFastaFname=NULL
-  # stranded=TRUE
-  # nameCol=NULL
-  # bedToolsBin=system("which bedtools",intern=T)
-  # \ DEV
 
   coordDT <- copy(coordDT)
 
@@ -72,19 +64,13 @@ extractSeq <- function (
     coordDT[,fastaFname:=tfFname]
   }
 
-  # Fill start / end columns
-  if(!has_start_end(coordDT)){
-    #debugonce(getFai)
-    fai <- coordDT[,{
-      getFai(fastaFname)
-    },by=.(fastaFname)]
-
-    coordDT <- fai[coordDT,on=.(seqId)][,start:=1.0][,end:=as.numeric(seqLength)][,seqLength:=NULL]
-  }
+  # Determine extraction mode: whole sequences (no coordinates given) vs specific coordinate ranges.
+  # Whole-sequence extraction doesn't need start/end at all - samtools faidx -r just takes names.
+  wholeSeq <- !has_start_end(coordDT)
 
   # If a different name column is requested, check all is well
   if(argGiven(nameCol)){
-    if(!has_name(coordDT)){
+    if(has_name(coordDT)){
       warning(paste0("You requested the column `",nameCol,"` be used to provide the sequence names. The `name` column of the provided coordinate table will be overwritten."))
     }
     if(!nameCol %in% colnames(coordDT)){
@@ -96,15 +82,20 @@ extractSeq <- function (
     coordDT[,name:=seqId]
   }
 
-  # If strandlessness requested, check it is ok
-  if(stranded==FALSE){
-    strandedArg <- ""
-    if(has_strand(coordDT)){
-      warning("You requested strandless extration. The `strand` column of the provided coordDT will be overwritten (with '+').")
+  # If strandlessness requested, check it is ok (only relevant to coordinate-based extraction;
+  # samtools faidx -r has no strand concept, so whole-sequence extraction ignores this)
+  if(!wholeSeq){
+    if(stranded==FALSE){
+      strandedArg <- ""
+      if(has_strand(coordDT)){
+        warning("You requested strandless extration. The `strand` column of the provided coordDT will be overwritten (with '+').")
+      }
+      coordDT[,strand:="+"]
+    } else { # stranded requested
+      has_strand(coordDT,croak=T,message = "Stranded extraction was requested (`stranded=TRUE`; default), but no strand column was given. Try re-running with")
     }
-    coordDT[,strand:="+"]
-  } else { # stranded requested
-    has_strand(coordDT,croak=T,message = "Stranded extraction was requested (`stranded=TRUE`; default), but no strand column was given. Try re-running with")
+  } else if(stranded==TRUE){
+    warning("Whole-sequence extraction was requested (no 'start'/'end' columns in coordDT); `stranded=TRUE` has no effect and will be ignored.")
   }
 
   #
@@ -115,16 +106,30 @@ extractSeq <- function (
   } else {
     unlink(outFastaFname)
   }
+
   # Over all target sequences.
-  coordDT[,{
-    tbFname <- tempfile(fileext = ".bed")
-    writeBed(.SD,tbFname)
-    command <- paste0(bedToolsBin," getfasta -fi ",fastaFname," -bed ",tbFname," -name -s >> ",outFastaFname)
-    system(command)
-    unlink(tbFname)
-  },by=.(fastaFname)]
+  if(wholeSeq){
+    # Whole-sequence extraction: names -> tempfile -> samtools faidx -r
+    coordDT[,{
+      tnFname <- tempfile(fileext=".txt")
+      writeLines(seqId,tnFname)
+      command <- paste0(samtoolsBinary," faidx ",fastaFname," -r ",tnFname," >> ",outFastaFname)
+      system(command)
+      unlink(tnFname)
+    },by=.(fastaFname)]
+  } else {
+    # Coordinate-based extraction: bed -> bedtools getfasta
+    coordDT[,{
+      tbFname <- tempfile(fileext = ".bed")
+      writeBed(.SD,tbFname)
+      command <- paste0(bedtoolsBinary," getfasta -fi ",fastaFname," -bed ",tbFname," -name -s >> ",outFastaFname)
+      system(command)
+      unlink(tbFname)
+    },by=.(fastaFname)]
+  }
+
   if(killTf){unlink(tfFname,paste0(tfFname,".fai")); coordDT[,fastaFname:=NULL][]}
-  if(killFo){t <- readFasta(outFastaFname); unlink(outFastaFname); return(coordDT[,seq:=t$seq][])} else {ce("Sequences saved as ",outFastaFname)}
+  if(killFo){t <- readFasta(outFastaFname,awkBinary=awkBinary); unlink(outFastaFname); return(coordDT[,seq:=t$seq][])} else {ce("Sequences saved as ",outFastaFname)}
 }
 
 

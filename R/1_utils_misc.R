@@ -1,3 +1,7 @@
+
+
+
+
 #' @export
 Ztransform <- function(x,mean=0.0,sd=1.0,na.rm=FALSE){
   if(same(x)) return(x)
@@ -41,8 +45,8 @@ greplAny <- function(patterns,strings){
 # greplAny(LETTERS,c("A","123","B123","0.00","XYZ","!$@%#$@"))
 
 #' @export
-makeLogFile <- function(..., contents=""){
-  file.create(logName <- paste0("LOG:",...,collapse=""))
+makeLogFile <- function(logName, contents=""){
+  file.create(logName)
   writeLines(contents,logName)
   logName
 }
@@ -437,6 +441,21 @@ getAlnvCol <- function(seqList,pos){
 }
 
 
+#' @export
+askBrowser <- function(question = "Browser? [Yy]") {
+  cat(question, "\n")
+  if (readline() %in% c("Y", "y")) {
+    eval(quote(browser()), envir = parent.frame())
+  }
+}
+
+#' @export
+shuffle <- function(x, n) {
+  reps <- ceiling(n / length(x))
+  pool <- unlist(replicate(reps, sample(x), simplify = FALSE))
+  pool[1:n]
+}
+
 
 #' @export
 consensus <- function(seqList){
@@ -638,13 +657,19 @@ rTruncNorm <- function(n = 1, mean = 0, sigma = 1, range = c(-Inf, Inf)) {
 
 #' @export
 drawUnitSquareTopRight <- function(x,y,border="#000000",col="#AA0000",xAdj=0.0,yAdj=0.0,scale=1.0,...){
-  rect(x+xAdj,y+yAdj,x+xAdj+scale,y+yAdj+scale,border=border,col=col,...)
+  graphics::rect(x+xAdj,y+yAdj,x+xAdj+scale,y+yAdj+scale,border=border,col=col,...)
 }
 
 #' @export
 drawUnitCircleTopRight <- function(x,y,border="#000000",col="#AA0000",xAdj=0.0,yAdj=0.0,scale=1.0,n = 180,...){
-  c <- circle_seg(x+0.5+xAdj,y+0.5+yAdj,radius=scale/2,start_radians = 0.0,end_radians = 0.0)
-  polygon(c[1,],c[2,],border=border,col=col,...)
+  c <- circle(x+0.5+xAdj,y+0.5+yAdj,radius=scale/2,start_radians = 0.0,end_radians = 0.0)
+  graphics::polygon(c[1,],c[2,],border=border,col=col,...)
+}
+
+#' @export
+drawUnitCircle <- function(x,y,border="#000000",col="#AA0000",xAdj=0.0,yAdj=0.0,scale=1.0,n = 180,...){
+  c <- circle(x+xAdj,y+yAdj,radius=scale/2,start_radians = 0.0,end_radians = 0.0)
+  graphics::polygon(c[1,],c[2,],border=border,col=col,...)
 }
 
 #' @export
@@ -698,10 +723,6 @@ circle <- function(
     x=0,
     y=0,
     radius=1,
-    border="#000000",
-    col="#000000",
-    lty=1,
-    lwd=1,
     start_radians=pi,
     end_radians=pi,
     n=200,
@@ -710,39 +731,28 @@ circle <- function(
   n <- n+1
   start_radians <- start_radians %% (2*pi)
   end_radians <- end_radians %% (2*pi)
-  s <- if(start_radians!=end_radians){ #not a full circle
+  if(start_radians!=end_radians){ #not a full circle
     if(start_radians > end_radians){
       #n <- round( n*((2*pi)+end_radians-start_radians)/(2*pi))
-      seq(start_radians,(2*pi)+end_radians,length.out=n) %% (2*pi)
+      s <- seq(start_radians,(2*pi)+end_radians,length.out=n) %% (2*pi)
     } else {
       #n <- n * ((end_radians-start_radians)/(2*pi))
-      seq(start_radians,end_radians,length.out=n) %% (2*pi)
+      s <- seq(start_radians,end_radians,length.out=n) %% (2*pi)
     }
   } else { #full circle
-    seq(start_radians,start_radians+(2*pi),length.out=n) %% (2*pi)
+    s <- seq(start_radians,start_radians+(2*pi),length.out=n) %% (2*pi)
   }
-  stopifnot(length(x)==length(y))
-  recycLen <- length(x)
-  radius <- recycle(radius,length=recycLen)
-  border <- recycle(border,length=recycLen)
-  col <- recycle(col,length=recycLen)
-  lty <- recycle(lty,length=recycLen)
-  lwd <- recycle(lwd,length=recycLen)
-  for(i in seq_along(x)){
-    m <- matrix(
-      c(x[i]+radius[i]*sin(s),y[i]+radius[i]*cos(s)),
-      ncol=length(s),
-      byrow=T
-    )
-    m <- if(ends==T){
-      m
-    } else {
-      m[,2:(ncol(m)-1)] # This is good
-    }
-    polygon(x=m[1,],y=m[2,],border=border[i],col=col[i],lty=lty[i],lwd=lwd[i])
+  m <- matrix(
+    c(x+radius*sin(s),y+radius*cos(s)),
+    ncol=length(s),
+    byrow=T
+  )
+  if(ends==T){
+    m
+  } else {
+    m[,2:ncol(m)] # This is good
   }
 }
-
 
 
 

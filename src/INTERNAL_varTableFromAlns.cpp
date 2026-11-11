@@ -104,8 +104,8 @@ DataFrame INTERNAL_varTableFromAlns(DataFrame aln){
   }
 
   DataFrame outDF = DataFrame::create(
-    Named("sPos")     = outPos1,
-    Named("qPos")    = outPos2,
+    Named("sPos")        = outPos1,
+    Named("qPos")       = outPos2,
     Named("sState")     = outState1,
     Named("qState")     = outState2
   );
