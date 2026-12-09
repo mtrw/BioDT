@@ -1,6 +1,8 @@
 
-
-
+#' @export
+exterminatePackages <- function(pkgName){
+  unlink(file.path(.libPaths(),pkgName),recursive=T,force=TRUE)
+}
 
 #' @export
 Ztransform <- function(x,mean=0.0,sd=1.0,na.rm=FALSE){

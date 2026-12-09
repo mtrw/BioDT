@@ -52,10 +52,20 @@ writeFasta <- function(
   is_seqDT(seqDT,croak = T)
   gzExt <-   if(gzip==TRUE){".gz"}else{""}
   if(argNotGiven(outFastaFname)){outFastaFname <- paste0(deparse(substitute(seqDT)),".fasta",gzExt)}
-  fileCon <- if(gzip==TRUE){gzfile(outFastaFname,open="w")}else{file(outFastaFname,open="w")}
-  l_ply(1:nrow(seqDT),function(i){
-    writeLines(paste0(">",seqDT[i,get(nameCol)]),fileCon)
-    writeLines(paste0(seqDT[i,seq]),fileCon)
-  })
-  close.connection(fileCon)
+  fileCon <- if (gzip) {
+    gzfile(outFastaFname, open = "w")
+  } else {
+    file(outFastaFname, open = "w")
+  }
+  on.exit(close(fileCon))
+  nms <- seqDT[[nameCol]]
+  sqs <- seqDT[["seq"]]
+  chunkStarts <- seq(1, length(nms), by = 1e5)
+  for (s in chunkStarts) {
+    idx <- s:min(s + 1e5 - 1, length(nms))
+    writeLines(
+      c(rbind(paste0(">", nms[idx]), sqs[idx])),
+      fileCon
+    )
+  }
 }
